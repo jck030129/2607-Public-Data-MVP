@@ -7,52 +7,73 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="app layout">
-      <section class="hero">
-        <p class="eyebrow">LOTTO DRAW MACHINE</p>
-        <h1>오늘의 행운 번호를 뽑아보세요</h1>
-        <p class="lead">
-          1부터 45까지의 숫자 중 6개를 자동으로 추첨하고, 보너스 번호까지
-          보여줍니다.
-        </p>
-
-        <div class="controls">
-          <button id="drawBtn" class="primary">추첨하기</button>
-          <button id="quickBtn" class="secondary">빠른 추첨</button>
-          <button id="resetBtn" class="ghost">초기화</button>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">P</span>
+        <div>
+          <strong>Lucky Pins</strong>
+          <p>로또 추첨기</p>
         </div>
-      </section>
+      </div>
 
-      <section class="machine" aria-live="polite">
-        <div class="machine-head">
-          <div class="status">
-            <span class="dot"></span>
-            <span id="statusText">준비 완료</span>
+      <div class="topbar-actions">
+        <button id="drawBtn" class="primary">추첨하기</button>
+        <button id="loadRoundBtn" class="secondary" type="button">역대 번호 보기</button>
+      </div>
+    </header>
+
+    <main class="app">
+      <section class="hero feature-card">
+        <div class="hero-copy">
+          <p class="eyebrow">LOTTO DRAW MACHINE</p>
+          <h1>오늘의 행운 번호를 뽑아보세요</h1>
+          <p class="lead">
+            1부터 45까지의 숫자 중 6개를 자동으로 추첨하고, 보너스 번호까지
+            보여줍니다.
+          </p>
+
+          <div class="controls">
+            <button id="quickBtn" class="secondary">빠른 추첨</button>
+            <button id="resetBtn" class="ghost">초기화</button>
           </div>
-          <div class="round-info">
-            <span>추첨 횟수</span>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-card">
+            <span class="hero-card-label">Recent Draw</span>
             <strong id="drawCount">0</strong>
+            <p id="statusText">준비 완료</p>
           </div>
-        </div>
-
-        <div class="balls-panel">
+          <div class="hero-balls" id="ballsGrid" aria-label="추첨된 번호">
+            <div class="ball empty">?</div>
+            <div class="ball empty">?</div>
+            <div class="ball empty">?</div>
+            <div class="ball empty">?</div>
+            <div class="ball empty">?</div>
+            <div class="ball empty">?</div>
+          </div>
           <div class="bonus-card">
             <span>보너스</span>
             <strong id="bonusBall">-</strong>
           </div>
-
-          <div class="balls-grid" id="ballsGrid" aria-label="추첨된 번호">
-            <div class="ball empty">?</div>
-            <div class="ball empty">?</div>
-            <div class="ball empty">?</div>
-            <div class="ball empty">?</div>
-            <div class="ball empty">?</div>
-            <div class="ball empty">?</div>
-          </div>
         </div>
       </section>
 
-      <section class="history">
+      <section class="search-strip">
+        <label class="search-field" for="roundSearch">
+          <span>회차 검색</span>
+          <input
+            id="roundSearch"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            placeholder="예: 1231"
+          />
+        </label>
+        <button id="loadRoundBtnMobile" class="secondary mobile-only" type="button">불러오기</button>
+      </section>
+
+      <section class="grid-section">
         <div class="section-title">
           <h2>우리 추첨 기록</h2>
           <p>이 홈페이지에서 직접 뽑은 최근 6개의 추첨 기록입니다.</p>
@@ -60,26 +81,11 @@
         <ol id="historyList" class="history-list"></ol>
       </section>
 
-      <section class="official">
+      <section class="grid-section">
         <div class="section-title">
           <h2>역대 로또 번호</h2>
           <p id="officialStatus">동행복권 공식 회차 기록을 불러오는 중입니다.</p>
         </div>
-
-        <div class="official-tools">
-          <label class="search-field" for="roundSearch">
-            <span>회차 검색</span>
-            <input
-              id="roundSearch"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              placeholder="예: 1231"
-            />
-          </label>
-          <button id="loadRoundBtn" class="secondary" type="button">불러오기</button>
-        </div>
-
         <ol id="officialList" class="official-list"></ol>
       </section>
     </main>

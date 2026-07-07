@@ -9,7 +9,10 @@ const historyList = document.getElementById("historyList");
 const officialStatus = document.getElementById("officialStatus");
 const officialList = document.getElementById("officialList");
 const roundSearch = document.getElementById("roundSearch");
-const loadRoundBtn = document.getElementById("loadRoundBtn");
+const loadRoundButtons = [
+  document.getElementById("loadRoundBtn"),
+  document.getElementById("loadRoundBtnMobile"),
+].filter(Boolean);
 
 const TOTAL_BALLS = 45;
 const WINNING_COUNT = 6;
@@ -378,14 +381,16 @@ drawBtn.addEventListener("click", () => runDraw(500));
 quickBtn.addEventListener("click", () => runDraw(140));
 resetBtn.addEventListener("click", resetAll);
 
-loadRoundBtn.addEventListener("click", () => {
-  const value = Number(roundSearch.value);
-  if (Number.isFinite(value) && value > 0) {
-    loadOfficialHistory(value);
-    return;
-  }
+loadRoundButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const value = Number(roundSearch.value);
+    if (Number.isFinite(value) && value > 0) {
+      loadOfficialHistory(value);
+      return;
+    }
 
-  loadOfficialHistory();
+    loadOfficialHistory();
+  });
 });
 
 renderPlaceholders();
