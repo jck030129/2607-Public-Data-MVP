@@ -13,6 +13,11 @@ const loadRoundButtons = [
   document.getElementById("loadRoundBtn"),
   document.getElementById("loadRoundBtnMobile"),
 ].filter(Boolean);
+const trackEvent = (name, params = {}) => {
+  if (typeof window.gtag === "function") {
+    window.gtag("event", name, params);
+  }
+};
 const SUPABASE_CONFIG = window.SUPABASE_CONFIG ?? {};
 const SUPABASE_URL = String(SUPABASE_CONFIG.url || "").replace(/\/$/, "");
 const SUPABASE_KEY = String(SUPABASE_CONFIG.anonKey || "");
@@ -500,7 +505,13 @@ async function bootstrap() {
   loadOfficialHistory();
 }
 
-drawBtn.addEventListener("click", () => runDraw(500));
+drawBtn.addEventListener("click", () => {
+  trackEvent("lotto_draw_click", {
+    event_category: "engagement",
+    event_label: "draw_button",
+  });
+  runDraw(500);
+});
 quickBtn.addEventListener("click", () => runDraw(140));
 resetBtn.addEventListener("click", resetAll);
 
