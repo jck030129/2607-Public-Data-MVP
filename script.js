@@ -199,6 +199,14 @@ async function saveDrawToSupabase(entry) {
   return true;
 }
 
+async function refreshHistoryAfterSave() {
+  try {
+    await loadDrawHistoryFromSupabase();
+  } catch {
+    // 저장은 되었지만 재조회가 실패한 경우에는 현재 화면 상태를 유지합니다.
+  }
+}
+
 function setBusy(isBusy, message) {
   drawBtn.disabled = isBusy;
   quickBtn.disabled = isBusy;
@@ -260,6 +268,9 @@ function runDraw(delay) {
     if (isSupabaseConfigured()) {
       setBusy(true, "Supabase 저장 중...");
       saveDrawToSupabase(entry)
+        .then(() => {
+          return refreshHistoryAfterSave();
+        })
         .then(() => {
           setBusy(false, "추첨 완료 · 저장됨");
         })
