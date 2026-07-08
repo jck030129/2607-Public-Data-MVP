@@ -13,6 +13,10 @@ const loadRoundButtons = [
   document.getElementById("loadRoundBtn"),
   document.getElementById("loadRoundBtnMobile"),
 ].filter(Boolean);
+const SUPABASE_CONFIG = window.SUPABASE_CONFIG ?? {};
+const SUPABASE_URL = String(SUPABASE_CONFIG.url || "").replace(/\/$/, "");
+const SUPABASE_KEY = String(SUPABASE_CONFIG.anonKey || "");
+const SUPABASE_TABLE = String(SUPABASE_CONFIG.table || "lotto_draws");
 
 const TOTAL_BALLS = 45;
 const WINNING_COUNT = 6;
@@ -22,6 +26,35 @@ const OFFICIAL_LIST_COUNT = 12;
 let drawTotal = 0;
 let drawTimer = null;
 let history = [];
+
+function isSupabaseConfigured() {
+  return (
+    SUPABASE_URL &&
+    SUPABASE_KEY &&
+    !SUPABASE_URL.includes("YOUR_PROJECT_ID") &&
+    !SUPABASE_KEY.includes("YOUR_SUPABASE")
+  );
+}
+
+function supabaseHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    ...extra,
+  };
+}
+
+function normalizeHistoryRow(row) {
+  return {
+    picks: Array.isArray(row.picks) ? row.picks : [],
+    bonus: row.bonus,
+    time: new Date(row.created_at || Date.now()).toLocaleTimeString("ko-KR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    source: "supabase",
+  };
+}
 
 function buildPool() {
   return Array.from({ length: TOTAL_BALLS }, (_, index) => index + 1);
@@ -118,6 +151,54 @@ function renderHistory() {
   });
 }
 
+async function loadDrawHistoryFromSupabase() {
+  if (!isSupabaseConfigured()) {
+    return false;
+  }
+
+  const url = `${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_TABLE)}?select=picks,bonus,created_at&order=created_at.desc&limit=6`;
+  const response = await fetch(url, {
+    headers: supabaseHeaders(),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Supabase load failed: ${response.status}`);
+  }
+
+  const rows = await response.json();
+  history = rows.map(normalizeHistoryRow);
+  drawTotal = history.length;
+  drawCount.textContent = String(drawTotal);
+  renderHistory();
+  return true;
+}
+
+async function saveDrawToSupabase(entry) {
+  if (!isSupabaseConfigured()) {
+    return false;
+  }
+
+  const url = `${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_TABLE)}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: supabaseHeaders({
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    }),
+    body: JSON.stringify({
+      picks: entry.picks,
+      bonus: entry.bonus,
+      draw_mode: entry.mode,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Supabase insert failed: ${response.status}`);
+  }
+
+  return true;
+}
+
 function setBusy(isBusy, message) {
   drawBtn.disabled = isBusy;
   quickBtn.disabled = isBusy;
@@ -159,19 +240,35 @@ function runDraw(delay) {
       bonusBall.style.color = "";
     }
 
-    history.unshift({
+    const entry = {
       picks,
       bonus,
       time: new Date().toLocaleTimeString("ko-KR", {
         hour: "2-digit",
         minute: "2-digit",
       }),
-    });
+      mode: delay === 140 ? "quick" : "manual",
+    };
+
+    history.unshift(entry);
 
     history = history.slice(0, 6);
     drawTotal += 1;
     drawCount.textContent = String(drawTotal);
     renderHistory();
+
+    if (isSupabaseConfigured()) {
+      setBusy(true, "Supabase 저장 중...");
+      saveDrawToSupabase(entry)
+        .then(() => {
+          setBusy(false, "추첨 완료 · 저장됨");
+        })
+        .catch(() => {
+          setBusy(false, "추첨 완료 · 저장 실패");
+        });
+      return;
+    }
+
     setBusy(false, "추첨 완료");
   };
 
@@ -377,6 +474,21 @@ async function loadOfficialHistory(targetRound) {
   }
 }
 
+async function bootstrap() {
+  renderPlaceholders();
+
+  try {
+    const loaded = await loadDrawHistoryFromSupabase();
+    if (!loaded) {
+      statusText.textContent = "준비 완료";
+    }
+  } catch {
+    statusText.textContent = "Supabase 불러오기 실패";
+  }
+
+  loadOfficialHistory();
+}
+
 drawBtn.addEventListener("click", () => runDraw(500));
 quickBtn.addEventListener("click", () => runDraw(140));
 resetBtn.addEventListener("click", resetAll);
@@ -385,13 +497,12 @@ loadRoundButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const value = Number(roundSearch.value);
     if (Number.isFinite(value) && value > 0) {
-      loadOfficialHistory(value);
-      return;
-    }
+        loadOfficialHistory(value);
+        return;
+      }
 
-    loadOfficialHistory();
+      loadOfficialHistory();
   });
 });
 
-renderPlaceholders();
-loadOfficialHistory();
+bootstrap();
